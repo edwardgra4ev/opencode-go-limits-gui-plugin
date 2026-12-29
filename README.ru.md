@@ -12,10 +12,11 @@ English version: [README.md](README.md).
 
 ## Требования
 
-- OpenCode Desktop 2.3.x. GUI-API плагинов экспериментальный и может меняться между релизами.
+- OpenCode Desktop с GUI-контрактом плагинов 1.23 (в комплекте `@opencode/plugin` 2.7.x).
+  GUI-API плагинов экспериментальный и может меняться между релизами.
 - Подписка OpenCode Go с ключом, подключённым к OpenCode (`/connect` → OpenCode Go).
-- Node.js 20+ — только если собираешь плагин сам; в архивах релизов уже есть собранный
-  `dist/gui-experimental.cjs`.
+- Node.js 20+ — только для разработки (typecheck). Плагин загружает исходники TypeScript
+  напрямую: сборки и собранного артефакта нет.
 
 ## Установка из git (рекомендуется)
 
@@ -42,6 +43,8 @@ git clone https://github.com/edwardgra4ev/opencode-go-limits-gui-plugin \
 3. Добавь `"./plugins/go-limits"` в `plugins` в `~/.config/opencode/opencode.json`.
 4. Перезапусти Desktop.
 
+В архиве только исходники — собирать или компилировать ничего не нужно.
+
 ## Установка из любого каталога
 
 Плагин грузится из любого пути — укажи его в `plugins` абсолютно или относительно каталога
@@ -65,47 +68,53 @@ git clone https://github.com/edwardgra4ev/opencode-go-limits-gui-plugin \
 
 | Расход | Цвет |
 | --- | --- |
-| `< 80%` | приглушённый цвет темы |
-| `80–99%` | жёлтый (`--v2-yellow-600`) |
-| `≥ 100%` или статус API не `ok` | красный (`--v2-red-600`) |
+| `< 80%` | приглушённый цвет темы (`text-weak`) |
+| `80–99%` | жёлтый (`status-warning`) |
+| `≥ 100%` или статус API не `ok` | красный (`status-danger`) |
 
-В палитре команд есть **Обновить лимиты OpenCode Go**; в остальное время плагин обновляется
-раз в 60 секунд, ответы сервера кэшируются на 60 секунд.
+В палитре команд есть **Обновить лимиты OpenCode Go**; в остальное время полоса опрашивает
+сервер раз в 60 секунд, ответы сервера кэшируются на 60 секунд. Если при старте RPC ещё
+недоступен (например, серверная часть не зарегистрировалась), полоса повторяет попытку
+каждые 5 секунд, не больше 12 раз (около минуты). При ошибке запроса вместо метров
+показывается строка ошибки (`Лимиты Go: <причина>`).
 
 ## Нет ключа — нет виджета
 
 Серверная часть читает ключ `opencode-go` из `auth.json`, который использует сам OpenCode
 (`$XDG_DATA_HOME/opencode/auth.json`, `~/.local/share/opencode/auth.json`,
 `~/Library/Application Support/opencode/auth.json` или `%APPDATA%\opencode\auth.json`).
+Чтобы указать явный путь к `auth.json`, задай `OPENCODE_AUTH`.
 
-Без ключа плагин не регистрирует RPC, а окно не рисует ни полосу, ни команду обновления. Если
-ключ добавили позже — перезагрузи плагины (или перезапусти Desktop): проверка выполняется при
-загрузке плагина.
+Без ключа плагин не регистрирует RPC, а окно не рисует ни полосу, ни команду обновления;
+стартовые повторы прекращаются примерно через минуту. Если ключ добавили позже — перезагрузи
+плагины (или перезапусти Desktop): проверка выполняется только при загрузке плагина.
 
 Запросы идут только на `https://opencode.ai/inference/go/v1/usage`; на другие хосты ключ не
 отправляется.
 
-## Сборка
+## Разработка
 
 ```bash
 npm install
-npm run typecheck
-npm run build      # пишет dist/gui-experimental.cjs
-npm run watch      # пересборка и hot-reload GUI при правках
+npm run typecheck   # проверяет src/ и gui/
 ```
 
-`dist/` коммитится: от него зависят архив релиза и проверка «dist is up to date» в CI.
+Сборки нет: правь `gui/init.ts`, `gui/locales/*.json` или `src/*.ts` и перезагрузи плагины
+в OpenCode Desktop (после первой установки плагина — перезапусти Desktop). В архивах релизов
+те же исходники; артефакта `dist/` нет.
 
 ## Релизы
 
-CI (`.github/workflows/ci.yml`) запускает typecheck, сборку и проверяет, что `dist/`
-соответствует исходникам. Release (`.github/workflows/release.yml`) срабатывает на тег `v*`,
-сверяет тег с версией в `package.json`, собирает zip и публикует его с автоматическими
-release notes:
+CI (`.github/workflows/ci.yml`) запускает `npm ci` и `npm run typecheck` на пуши в `main`
+и pull request. Release (`.github/workflows/release.yml`) срабатывает на тег `v*`: typecheck,
+сверяет тег с версиями в `package.json` и `gui/plugin.toml`, пакует
+`opencode-go-limits-gui-plugin-<tag>.zip` с исходниками и документацией и публикует GitHub
+Release с автоматическими release notes:
 
 ```bash
-npm version patch --no-git-tag-version
-git commit -am "Release v0.1.1"
-git tag v0.1.1
+npm version minor --no-git-tag-version   # 0.2.0 → 0.3.0 (или: npm version patch)
+# пропиши version = "0.3.0" в gui/plugin.toml
+git commit -am "Release v0.3.0"
+git tag v0.3.0
 git push origin main --tags
 ```

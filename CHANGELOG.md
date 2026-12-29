@@ -6,10 +6,31 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
 ### Added
 
 - Animated SVG preview (`assets/preview.svg`) showing the strip: meters filling, the 80%
   yellow and 100% red thresholds, and a window reset.
+
+### Changed
+
+- Migrated to the OpenCode Desktop Psychoscript GUI plugin format: `gui/plugin.toml`
+  manifest (contract 1.23, entry `gui/init.ts`, `server-rpc` capability) and
+  `@opencode/plugin` 2.7.0.
+- Removed the Vite/SolidJS build and the committed `dist/gui-experimental.cjs` artifact;
+  OpenCode Desktop loads the TypeScript sources directly.
+- UI copy and accessibility label moved to GUI locale catalogs (`gui/locales/en.json`,
+  `gui/locales/ru.json`).
+
+### Fixed
+
+- Refresh command availability now reflects the RPC state as soon as it becomes available.
+- Refreshing while a request is in flight queues one more refresh instead of dropping the click.
+- Startup retries are bounded (12 attempts, 5 seconds apart) instead of polling forever when
+  no OpenCode Go key is connected.
+- Localized accessibility label for the strip.
+- Error fallback no longer renders a placeholder "—" em dash.
 
 ## [0.1.0] - 2026-11-21
 
