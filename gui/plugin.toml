@@ -1,0 +1,8 @@
+#:schema ../node_modules/@opencode/plugin/gui-experimental/plugin.schema.json
+id = "go-limits"
+name = "OpenCode Go Limits"
+version = "0.2.0"
+contract = "1.23"
+description = "OpenCode Go allowance in the window bottom strip"
+entry = "init.ts"
+capabilities = ["server-rpc"]

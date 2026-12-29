@@ -1,0 +1,9 @@
+{
+  "meter.rolling": "5 ч",
+  "meter.weekly": "Неделя",
+  "meter.monthly": "Месяц",
+  "reset": "сброс через {{time}}",
+  "state.error": "Лимиты Go: {{message}}",
+  "a11y.label": "Лимиты OpenCode Go",
+  "command.refresh": "Обновить лимиты OpenCode Go"
+}

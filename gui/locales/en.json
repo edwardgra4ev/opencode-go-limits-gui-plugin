@@ -1,0 +1,9 @@
+{
+  "meter.rolling": "5h",
+  "meter.weekly": "Week",
+  "meter.monthly": "Month",
+  "reset": "resets in {{time}}",
+  "state.error": "Go limits: {{message}}",
+  "a11y.label": "OpenCode Go limits",
+  "command.refresh": "Refresh OpenCode Go limits"
+}

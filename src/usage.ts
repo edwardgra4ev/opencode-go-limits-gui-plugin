@@ -29,12 +29,19 @@ export function authCandidates(): string[] {
   return [join(dataDir(), "auth.json")]
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null
+}
+
 export function resolveKey(): string | undefined {
   for (const path of authCandidates()) {
     if (!existsSync(path)) continue
     try {
-      const auth = JSON.parse(readFileSync(path, "utf8")) as Record<string, { key?: unknown }>
-      const key = auth["opencode-go"]?.key
+      const auth: unknown = JSON.parse(readFileSync(path, "utf8"))
+      if (!isRecord(auth)) continue
+      const entry = auth["opencode-go"]
+      if (!isRecord(entry)) continue
+      const key = entry.key
       if (typeof key === "string" && key.trim()) return key.trim()
     } catch {
       // unreadable or malformed auth file: report no key below
@@ -44,14 +51,13 @@ export function resolveKey(): string | undefined {
 }
 
 function meter(id: string, raw: unknown): Meter | undefined {
-  if (!raw || typeof raw !== "object") return undefined
-  const value = raw as { percent?: unknown; status?: unknown; resetsAt?: unknown }
-  const percent = typeof value.percent === "number" ? Math.min(100, Math.max(0, value.percent)) : 0
-  const resetsAt = typeof value.resetsAt === "string" ? Date.parse(value.resetsAt) : Number.NaN
+  if (!isRecord(raw)) return undefined
+  const percent = typeof raw.percent === "number" ? Math.min(100, Math.max(0, raw.percent)) : 0
+  const resetsAt = typeof raw.resetsAt === "string" ? Date.parse(raw.resetsAt) : Number.NaN
   return {
     id,
     percent,
-    limited: value.status !== undefined ? value.status !== "ok" || percent >= 100 : percent >= 100,
+    limited: raw.status !== undefined ? raw.status !== "ok" || percent >= 100 : percent >= 100,
     resetsAt: Number.isFinite(resetsAt) ? resetsAt : 0,
   }
 }
@@ -67,8 +73,9 @@ async function request(userAgent: string): Promise<UsageLimits> {
       signal: AbortSignal.timeout(10_000),
     })
     if (!response.ok) return { meters: [], fetchedAt, error: `HTTP ${response.status}` }
-    const body = (await response.json()) as { usage?: Record<string, unknown> }
-    const meters = METERS.map((id) => meter(id, body.usage?.[id])).filter((item): item is Meter => item !== undefined)
+    const body: unknown = await response.json()
+    const usage = isRecord(body) && isRecord(body.usage) ? body.usage : undefined
+    const meters = METERS.map((id) => meter(id, usage?.[id])).filter((item): item is Meter => item !== undefined)
     if (!meters.length) return { meters: [], fetchedAt, error: "unexpected usage response" }
     return { meters, fetchedAt }
   } catch (error) {
